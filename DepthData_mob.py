@@ -85,7 +85,7 @@ class ToTensor(object):
 
     def __call__(self, sample):
         image, depth = sample['image'], sample['depth']
-        
+        image=image.resize((320, 240))
 
         image = self.to_tensor(image)
 

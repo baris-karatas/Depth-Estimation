@@ -45,11 +45,15 @@ class Encoder(nn.Module):
     def __init__(self):
         super(Encoder, self).__init__()       
         import torchvision.models as models
-        self.original_model = models.mobilenet_v2( pretrained=True )
-
+        self.original_model = models.mobilenet_v2(pretrained=False )
+        self.original_model.features[0][0]=torch.nn.Conv2d(1,32,kernel_size=(3,3),stride=(2,2),padding=(1,1),bias=False)
+        #self.original_model = torch.load("./mobile_net_entire.pth")
+        
     def forward(self, x):
         features = [x]
+        
         for k, v in self.original_model.features._modules.items(): features.append( v(features[-1]) )
+        
         return features
 
 class Model(nn.Module):

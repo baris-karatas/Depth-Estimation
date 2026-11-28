@@ -7,11 +7,12 @@ Created on Sun Dec 29 23:17:26 2019
 # from torch.utils.data import Dataset, DataLoader
 from torch.utils.data import Dataset, DataLoader
 import os 
-from PIL import Image
+from PIL import Image,ImageOps
 import random
 import numpy as np
 import torch
-
+import cv2
+import numpy as np
 #Depth Datasetclass
 
 def _is_pil_image(img):
@@ -36,8 +37,13 @@ class DepthDataset(Dataset):
         sample = self.traincsv[idx]
         img_name = os.path.join(self.root_dir,sample[0])
         image = (Image.open(img_name))
+     
+
         depth_name = os.path.join(self.root_dir,sample[1])
+
         depth =(Image.open(depth_name))
+        
+        
 #         depth = depth[..., np.newaxis]
         sample1={'image': image, 'depth': depth}
 
@@ -82,27 +88,34 @@ class Augmentation(object):
 class ToTensor(object):
     def __init__(self,is_test=False):
         self.is_test = is_test
-
+    
     def __call__(self, sample):
         image, depth = sample['image'], sample['depth']
-        
+        image=image.convert('L')
+        #image=image.convert("RGB")
+        image=image.resize((640,480))
+        if len(depth.split())==3:
+            depth=depth.convert('L')
+        image=self.to_tensor(image)
+        depth = depth.resize((320, 240))
+        depth=self.to_tensor(depth).float()
+        vmin=depth.min()
+        vmax=depth.max()
 
-        image = self.to_tensor(image)
-
-        depth = depth.resize((160, 120))
-
-        if self.is_test:
-            depth = self.to_tensor(depth).float() / 1000
-        else:            
-            depth = self.to_tensor(depth).float() * 1000
+        depth = (depth - vmin) / (vmax - vmin)
+        #print(depth.max())
+        if depth.max()>1:
+            depth=depth/255
+        #depth*=1000
         
         # put in expected range
-        depth = torch.clamp(depth, 10, 1000)
+        #depth = torch.clamp(depth, 10, 1000)
 
         return {'image': image, 'depth': depth}
 
     def to_tensor(self, pic):
         pic = np.array(pic)
+
         if not (_is_numpy_image(pic) or _is_pil_image(pic)):
                 raise TypeError(  'pic should be PIL Image or ndarray. Got {}'.format(type(pic)))
              
